@@ -61,6 +61,35 @@ public class DatabaseTest {
         }
     }
 
+    // version 15 had the old texts: the update replaces them, the answers changed in the editor are kept
+    @Test
+    public void upgradeTo16ReplacesTheAmbiguousQuestionsAndCorrectsTheAnswers() {
+        SQLiteDatabase db = database.getWritableDatabase();
+        db.execSQL("UPDATE questions SET question = 'Melyik a legkisebb óceán?', answer = 'Északi-Jeges-tenger' WHERE question = 'Melyik óceánban fekszik Hawaii?'");
+        db.execSQL("UPDATE questions SET question = 'Hány testvére volt Józsefnek?' WHERE question = 'Hány fivére volt Józsefnek?'");
+        db.execSQL("UPDATE questions SET answer = 'Románia' WHERE question = 'Melyik országgal a leghosszabb Magyarország határa?'");
+        db.execSQL("UPDATE questions SET answer = 'Saját válasz' WHERE question = 'Melyik földrészen élnek vadon zsiráfok?'");
+        int hawaii = findQuestionId("Melyik a legkisebb óceán?");
+        int count = countAllQuestions();
+
+        database.onUpgrade(db, 15, 16);
+
+        assertEquals(hawaii, findQuestionId("Melyik óceánban fekszik Hawaii?"));
+        assertEquals("Csendes-óceán", answerOf("Melyik óceánban fekszik Hawaii?"));
+        assertEquals("11", answerOf("Hány fivére volt Józsefnek?"));
+        assertEquals("Szlovákia", answerOf("Melyik országgal a leghosszabb Magyarország határa?"));
+        assertEquals("Saját válasz", answerOf("Melyik földrészen élnek vadon zsiráfok?"));
+        assertNull(answerOf("Melyik a legkisebb óceán?"));
+        assertEquals(count, countAllQuestions());
+    }
+
+    private String answerOf(String question) {
+        Cursor cursor = database.getReadableDatabase().rawQuery("SELECT answer FROM questions WHERE question = ?", new String[]{question});
+        String answer = cursor.moveToFirst() ? cursor.getString(0) : null;
+        cursor.close();
+        return answer;
+    }
+
     @Test
     public void felnottHasEverySportFoldrajzTortenelemAndTudomanyQuestion() {
         SQLiteDatabase db = database.getReadableDatabase();

@@ -4,6 +4,9 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
+import android.database.Cursor;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -18,13 +21,20 @@ public class ResultActivity extends AppCompatActivity {
     private Button ButtonMainMenu;
     private Button ButtonUndoResult;
     private Database database;
+    private SoundPool soundPool;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         SystemBars.setUp(this);
         setContentView(R.layout.activity_result);
+        // the volume keys set the volume of the fanfare
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         init();
+        // once, not again when the phone is turned
+        if (savedInstanceState == null) {
+            celebrate();
+        }
         // the game screen was closed: the back gesture goes to the main menu, instead of closing the app
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -78,5 +88,53 @@ public class ResultActivity extends AppCompatActivity {
         highlightsText.setVisibility(visibility);
         findViewById(R.id.HighlightsTitle).setVisibility(visibility);
         ButtonUndoResult.setVisibility(database.hasAnswers() ? View.VISIBLE : View.GONE);
+        String winner = selectWinner();
+        if (winner != null) {
+            ((TextView) findViewById(R.id.ResultTitle)).setText("🎉 " + winner + " nyert!");
+        }
+    }
+
+    // the one with the most points, if there are more players and nobody has the same points
+    private String selectWinner() {
+        Cursor scoreboard = database.selectScoreboard();
+        String winner = null;
+        if (scoreboard.moveToFirst()) {
+            String first = scoreboard.getString(0);
+            int points = scoreboard.getInt(1);
+            if (scoreboard.moveToNext() && scoreboard.getInt(1) < points) {
+                winner = first;
+            }
+        }
+        scoreboard.close();
+        return winner;
+    }
+
+    // confetti, and a short fanfare if the signal sound is on
+    private void celebrate() {
+        ConfettiView.celebrate(this);
+        if (!new GameState(this).isBeeping()) {
+            return;
+        }
+        try {
+            soundPool = new SoundPool.Builder().setMaxStreams(1).setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+            soundPool.setOnLoadCompleteListener((pool, sound, status) -> {
+                if (status == 0) {
+                    pool.play(sound, 1f, 1f, 1, 0, 1f);
+                }
+            });
+            soundPool.load(this, R.raw.fanfare, 1);
+        } catch (RuntimeException e) {
+            // the results are shown without the sound
+            soundPool = null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (soundPool != null) {
+            soundPool.release();
+        }
     }
 }

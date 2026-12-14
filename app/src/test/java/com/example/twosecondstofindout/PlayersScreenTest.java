@@ -46,6 +46,17 @@ public class PlayersScreenTest {
         assertEquals(View.GONE, row(controller.get(), 3).getVisibility());
     }
 
+    // e.g. for a slower game of 10 seconds, the beep comes after the chosen time
+    @Test
+    public void sevenAndTenSecondsCanBeChosen() {
+        database.insertPlayersForNewGame(new String[]{"Anna", "Béla"}, new int[]{1, 2});
+        database.getWritableDatabase().execSQL("UPDATE players SET answer_ms = 10000 WHERE name = 'Anna'");
+        database.getWritableDatabase().execSQL("UPDATE players SET answer_ms = 7000 WHERE name = 'Béla'");
+        PlayersActivity activity = Robolectric.buildActivity(PlayersActivity.class).setup().get();
+        assertEquals("10 mp", ((android.widget.Spinner) row(activity, 0).findViewById(R.id.PlayerTime)).getSelectedItem());
+        assertEquals("7 mp", ((android.widget.Spinner) row(activity, 1).findViewById(R.id.PlayerTime)).getSelectedItem());
+    }
+
     @Test
     public void theTeamsAndTheirMembersStayWhenThePhoneIsTurned() {
         database.insertPlayersForNewGame(new String[]{"Pirosak", "Kékek"}, new int[]{1, 2}, new String[]{"Anna, Béla", "Cili, Dani"}, new int[]{2000, 2000});

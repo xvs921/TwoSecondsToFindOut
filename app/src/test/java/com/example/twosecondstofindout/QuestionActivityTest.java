@@ -1,6 +1,8 @@
 package com.example.twosecondstofindout;
 
 import android.content.Context;
+import android.os.Looper;
+import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -14,9 +16,14 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowTextToSpeech;
+
+import java.time.Duration;
+import java.util.Locale;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.robolectric.Shadows.shadowOf;
 
 // The game screen with a fresh database and a game of two players, the game master reads the questions
@@ -64,8 +71,12 @@ public class QuestionActivityTest {
         answerFlash(activity, "Senki");
         assertEquals("Holtverseny!", ((TextView) activity.findViewById(R.id.RoundTitle)).getText().toString());
         activity.findViewById(R.id.ButtonNextRound).performClick();
-        // the first to answer wins, the game is over
+        // the first to answer wins, the game is over: the results come after the last answer was seen
         answerFlash(activity, "Béla");
+        assertEquals("🏅 Béla\n+1", feedbackText(activity));
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        assertEquals(View.GONE, activity.findViewById(R.id.AnswerButtons).getVisibility());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(QuestionActivity.RESULTS_DELAY_MS));
         assertEquals(ResultActivity.class.getName(), shadowOf(activity).getNextStartedActivity().getComponent().getClassName());
         assertEquals("🥇  Béla - 1 pont\n🥈  Anna - 0 pont", database.selectScoreboardText().trim());
     }
@@ -83,6 +94,122 @@ public class QuestionActivityTest {
         assertEquals("Holtverseny!", ((TextView) activity.findViewById(R.id.RoundTitle)).getText().toString());
         activity.findViewById(R.id.ButtonNextRound).performClick();
         assertEquals("Anna (szétszavazó)", ((TextView) activity.findViewById(R.id.CurrentPlayer)).getText().toString());
+    }
+
+    // the last answer of a round was marked wrong: it can be taken back on the standings too
+    @Test
+    public void theLastAnswerOfARoundCanBeUndoneOnTheStandings() {
+        QuestionActivity activity = Robolectric.buildActivity(QuestionActivity.class).setup().get();
+        activity.findViewById(R.id.ButtonStartStop).performClick();
+        activity.findViewById(R.id.ButtonOk).performClick();
+        String lastQuestion = questionText(activity);
+        activity.findViewById(R.id.ButtonStartStop).performClick();
+        activity.findViewById(R.id.ButtonOk).performClick();
+        assertEquals("1. kör vége", ((TextView) activity.findViewById(R.id.RoundTitle)).getText().toString());
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.ButtonUndoRound).getVisibility());
+
+        activity.findViewById(R.id.ButtonUndoRound).performClick();
+
+        assertEquals(View.GONE, activity.findViewById(R.id.RoundArea).getVisibility());
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.AnswerButtons).getVisibility());
+        assertEquals("Béla (1. kör / 3)", ((TextView) activity.findViewById(R.id.CurrentPlayer)).getText().toString());
+        assertEquals(lastQuestion, questionText(activity));
+        assertEquals("🥇  Anna - 1 pont\n🥈  Béla - 0 pont", database.selectScoreboardText().trim());
+    }
+
+    @Test
+    public void theVolumeKeysSetTheVolumeOfTheBeepAndTheReading() {
+        QuestionActivity activity = Robolectric.buildActivity(QuestionActivity.class).setup().get();
+        assertEquals(android.media.AudioManager.STREAM_MUSIC, activity.getVolumeControlStream());
+    }
+
+    @Test
+    public void sikerAndKesoAreShownForAMoment() {
+        QuestionActivity activity = Robolectric.buildActivity(QuestionActivity.class).setup().get();
+        activity.findViewById(R.id.ButtonStartStop).performClick();
+        activity.findViewById(R.id.ButtonOk).performClick();
+        assertEquals("✔ +1", feedbackText(activity));
+        activity.findViewById(R.id.ButtonStartStop).performClick();
+        activity.findViewById(R.id.ButtonNotOk).performClick();
+        assertEquals("✘ Késő", feedbackText(activity));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals(View.GONE, activity.findViewById(R.id.Feedback).getVisibility());
+    }
+
+    // the phone reads the questions: after Késő it also says the correct answer
+    @Test
+    public void thePhoneReadsTheCorrectAnswerAfterKeso() throws Exception {
+        new GameState(RuntimeEnvironment.getApplication()).start(3, true);
+        ShadowTextToSpeech.addLanguageAvailability(Locale.forLanguageTag("hu-HU"));
+        QuestionActivity activity = Robolectric.buildActivity(QuestionActivity.class).setup().get();
+        shadowOf(Looper.getMainLooper()).idle();
+        TextToSpeech textToSpeech = ShadowTextToSpeech.getLastTextToSpeechInstance();
+        if (!"🔊 Felolvasás".contentEquals(((Button) activity.findViewById(R.id.ButtonStartStop)).getText())) {
+            shadowOf(textToSpeech).getOnInitListener().onInit(TextToSpeech.SUCCESS);
+        }
+        activity.findViewById(R.id.ButtonStartStop).performClick();
+        // the reading of the question ends, the timer starts
+        java.lang.reflect.Field readingId = QuestionActivity.class.getDeclaredField("readingId");
+        readingId.setAccessible(true);
+        shadowOf(textToSpeech).getUtteranceProgressListener().onDone((String) readingId.get(activity));
+        String answer = ((TextView) activity.findViewById(R.id.Answer)).getText().toString();
+
+        activity.findViewById(R.id.ButtonNotOk).performClick();
+
+        assertEquals("A helyes válasz: " + SpeechText.of(answer), shadowOf(textToSpeech).getLastSpokenText());
+    }
+
+    // the game master reads the questions: the phone says nothing after Késő
+    @Test
+    public void theGameMasterModeDoesNotReadTheAnswer() {
+        QuestionActivity activity = Robolectric.buildActivity(QuestionActivity.class).setup().get();
+        activity.findViewById(R.id.ButtonStartStop).performClick();
+        activity.findViewById(R.id.ButtonNotOk).performClick();
+        assertNull(ShadowTextToSpeech.getLastTextToSpeechInstance());
+    }
+
+    // other engines may read Hungarian with a foreign pronunciation, e.g. "s" as "sz"
+    @Test
+    public void theGoogleVoiceIsAskedFirst() throws Exception {
+        new GameState(RuntimeEnvironment.getApplication()).start(3, true);
+        Robolectric.buildActivity(QuestionActivity.class).setup();
+        assertEquals(QuestionActivity.GOOGLE_TEXT_TO_SPEECH, requestedEngine(ShadowTextToSpeech.getLastTextToSpeechInstance()));
+    }
+
+    // e.g. the Hungarian voice of Google was not downloaded, the default engine of the phone may have one
+    @Test
+    public void withoutAHungarianGoogleVoiceTheDefaultEngineIsTried() throws Exception {
+        new GameState(RuntimeEnvironment.getApplication()).start(3, true);
+        android.content.pm.ResolveInfo google = new android.content.pm.ResolveInfo();
+        google.serviceInfo = new android.content.pm.ServiceInfo();
+        google.serviceInfo.packageName = QuestionActivity.GOOGLE_TEXT_TO_SPEECH;
+        google.serviceInfo.name = "GoogleTtsService";
+        shadowOf(RuntimeEnvironment.getApplication().getPackageManager())
+                .addResolveInfoForIntent(new android.content.Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), google);
+        QuestionActivity activity = Robolectric.buildActivity(QuestionActivity.class).setup().get();
+        TextToSpeech first = ShadowTextToSpeech.getLastTextToSpeechInstance();
+
+        shadowOf(first).getOnInitListener().onInit(TextToSpeech.SUCCESS);
+
+        TextToSpeech second = ShadowTextToSpeech.getLastTextToSpeechInstance();
+        assertEquals(true, shadowOf(first).isShutdown());
+        assertNull(requestedEngine(second));
+        // no Hungarian there either: the game master reads
+        shadowOf(second).getOnInitListener().onInit(TextToSpeech.SUCCESS);
+        assertEquals("A telefonon nincs magyar felolvasó hang, a játékmester olvasson fel.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        assertEquals("Start", ((Button) activity.findViewById(R.id.ButtonStartStop)).getText().toString());
+    }
+
+    private static String requestedEngine(TextToSpeech textToSpeech) throws Exception {
+        java.lang.reflect.Field engine = TextToSpeech.class.getDeclaredField("mRequestedEngine");
+        engine.setAccessible(true);
+        return (String) engine.get(textToSpeech);
+    }
+
+    private static String feedbackText(QuestionActivity activity) {
+        TextView feedback = activity.findViewById(R.id.Feedback);
+        assertEquals(View.VISIBLE, feedback.getVisibility());
+        return feedback.getText().toString();
     }
 
     // Start, then the button of who answered first

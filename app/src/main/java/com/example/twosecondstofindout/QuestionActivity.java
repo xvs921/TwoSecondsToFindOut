@@ -7,8 +7,10 @@ import androidx.core.content.ContextCompat;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.drawable.GradientDrawable;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
-import android.media.ToneGenerator;
+import android.media.SoundPool;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,8 +23,11 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.TypedValue;
 import android.view.Choreographer;
+import android.view.Gravity;
 import android.view.View;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -59,11 +64,26 @@ public class QuestionActivity extends AppCompatActivity {
     private TextView RoundTitle;
     private TextView RoundStandings;
     private Button ButtonNextRound;
-    private ToneGenerator toneGenerator;
-    // e.g. the Samsung engine has no Hungarian voice, the Google one usually has
-    private static final String GOOGLE_TEXT_TO_SPEECH = "com.google.android.tts";
+    private Button ButtonUndoRound;
+    // the beep-beep-beeep when the time is up, as loud as the media volume
+    private SoundPool soundPool;
+    private int timeUpSound;
+    private int successSound;
+    private int lateSound;
+    // e.g. "✔ +1" or "✘ Késő" over the screen for a moment after Siker / Késő
+    private TextView Feedback;
+    // the phone reads the correct answer after Késő, e.g. "A helyes válasz: Budapest"
+    private String answerReadingId;
+    // the game is over and saved: the results come after the answer of the last question was read
+    private boolean gameOver;
+    private boolean started;
+    private final Runnable showResults = this::showResults;
+    // the Google engine reads Hungarian well, others (e.g. Samsung) may have no Hungarian voice,
+    // or say they have one and read with a foreign pronunciation (e.g. "s" as "sz")
+    static final String GOOGLE_TEXT_TO_SPEECH = "com.google.android.tts";
     private TextToSpeech textToSpeech;
-    private boolean triedGoogleTextToSpeech;
+    // the Google engine had no Hungarian voice (e.g. it was not downloaded): the default engine of the phone was tried
+    private boolean triedDefaultEngine;
     // false until a Hungarian voice is ready, until then the button is a plain Start
     private boolean canReadAloud;
     // the question being read aloud, the timer starts when it is finished
@@ -109,6 +129,11 @@ public class QuestionActivity extends AppCompatActivity {
         setContentView(R.layout.activity_question);
         getOnBackPressedDispatcher().addCallback(this, backToMainMenu);
         init();
+        // the phone was turned while the last answer was read: the game is saved, the results come in onStart
+        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_GAME_OVER)) {
+            gameOver = true;
+            return;
+        }
         rounds = gameState.getRounds();
         answersPerRound = database.answersPerRound();
         // after an undo on the results screen the undone question comes back
@@ -159,6 +184,7 @@ public class QuestionActivity extends AppCompatActivity {
                 long elapsed = SystemClock.elapsedRealtime() - startTime;
                 stopTimer();
                 int points = database.savePlayerAnswer(currentPlayerId, currentQuestionId, true, gameState.isStreakBonus(), elapsed);
+                showFeedback("✔ +" + points, true);
                 if (points > 1) {
                     Toast.makeText(this, "🔥 " + Database.STREAK_LENGTH + " találat egymás után: +1 bónuszpont!", Toast.LENGTH_LONG).show();
                 }
@@ -166,18 +192,9 @@ public class QuestionActivity extends AppCompatActivity {
             }
         });
         // takes back the last Siker / Késő, flash question or pass, its question comes back
-        ButtonUndo.setOnClickListener(view -> {
-            stopTimer();
-            int questionId = database.undoLastAnswer();
-            if (questionId < 0) {
-                return;
-            }
-            if (flashOnly) {
-                showFlash(questionId);
-            } else {
-                showTurn(questionId);
-            }
-        });
+        ButtonUndo.setOnClickListener(view -> undoLastAnswer());
+        // also on the standings at the end of a round, e.g. when the last answer of the round was marked wrong
+        ButtonUndoRound.setOnClickListener(view -> undoLastAnswer());
         // the player passes, and gets another question without losing a point
         ButtonPass.setOnClickListener(view -> {
             stopTimer();
@@ -203,9 +220,26 @@ public class QuestionActivity extends AppCompatActivity {
             if(timerStarted){
                 stopTimer();
                 database.savePlayerAnswer(currentPlayerId, currentQuestionId, false);
+                showFeedback("✘ Késő", false);
+                readCorrectAnswer();
                 nextTurn();
             }
         });
+    }
+
+    private void undoLastAnswer()
+    {
+        stopTimer();
+        stopReadingAnswer();
+        int questionId = database.undoLastAnswer();
+        if (questionId < 0) {
+            return;
+        }
+        if (flashOnly) {
+            showFlash(questionId);
+        } else {
+            showTurn(questionId);
+        }
     }
 
     // the game is saved, it can be continued from the main menu
@@ -221,6 +255,9 @@ public class QuestionActivity extends AppCompatActivity {
     private static final String STATE_QUESTION_ID = "questionId";
     private static final String STATE_ROUND_OVER = "roundOver";
     private static final String STATE_ANNOUNCED_ASKER = "announcedAsker";
+    private static final String STATE_GAME_OVER = "gameOver";
+    // the last Siker / Késő is seen before the results
+    static final long RESULTS_DELAY_MS = 1000;
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
@@ -228,12 +265,24 @@ public class QuestionActivity extends AppCompatActivity {
         outState.putInt(STATE_QUESTION_ID, currentQuestionId);
         outState.putBoolean(STATE_ROUND_OVER, RoundArea.getVisibility() == View.VISIBLE);
         outState.putString(STATE_ANNOUNCED_ASKER, announcedAsker);
+        outState.putBoolean(STATE_GAME_OVER, gameOver);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        started = true;
+        if (gameOver) {
+            showResults();
+        }
     }
 
     // e.g. a phone call or another app: the reading and the timer stop, Start can be pressed again later
     @Override
     protected void onStop() {
         super.onStop();
+        started = false;
+        answerReadingId = null;
         stopTimer();
         if (textToSpeech != null) {
             textToSpeech.stop();
@@ -245,8 +294,9 @@ public class QuestionActivity extends AppCompatActivity {
         super.onDestroy();
         Choreographer.getInstance().removeFrameCallback(timerFrame);
         handler.removeCallbacks(timeUp);
-        if (toneGenerator != null) {
-            toneGenerator.release();
+        handler.removeCallbacks(showResults);
+        if (soundPool != null) {
+            soundPool.release();
         }
         if (textToSpeech != null) {
             textToSpeech.shutdown();
@@ -284,20 +334,38 @@ public class QuestionActivity extends AppCompatActivity {
         RoundTitle = findViewById(R.id.RoundTitle);
         RoundStandings = findViewById(R.id.RoundStandings);
         ButtonNextRound = findViewById(R.id.ButtonNextRound);
+        ButtonUndoRound = findViewById(R.id.ButtonUndoRound);
         gameState = new GameState(this);
+        // the volume keys set the volume of the beep and the reading, not the ringtone
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         try {
-            toneGenerator = new ToneGenerator(AudioManager.STREAM_MUSIC, ToneGenerator.MAX_VOLUME);
+            soundPool = new SoundPool.Builder().setMaxStreams(2).setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+            timeUpSound = soundPool.load(this, R.raw.time_up, 1);
+            successSound = soundPool.load(this, R.raw.success, 1);
+            lateSound = soundPool.load(this, R.raw.late, 1);
         } catch (RuntimeException e) {
-            // some phones cannot make a tone generator (e.g. too many sounds are open), the game goes on without the beep
-            toneGenerator = null;
+            // if the phone cannot play sounds, the game goes on without the beep
+            soundPool = null;
         }
         database = new Database(this);
+        Feedback = new TextView(this);
+        Feedback.setId(R.id.Feedback);
+        Feedback.setTextColor(ContextCompat.getColor(this, R.color.onPrimary));
+        Feedback.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36);
+        Feedback.setTypeface(Feedback.getTypeface(), android.graphics.Typeface.BOLD);
+        Feedback.setGravity(Gravity.CENTER);
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        Feedback.setPadding(padding * 2, padding, padding * 2, padding);
+        Feedback.setVisibility(View.GONE);
+        addContentView(Feedback, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         defaultTimerColor = TimerText.getCurrentTextColor();
         timerStarted = false;
         // otherwise the game master reads the question and presses Start
         askerChecks = gameState.isPhoneReading();
         if (gameState.isPhoneReading()) {
-            textToSpeech = new TextToSpeech(this, this::onTextToSpeechReady);
+            // if it is not on the phone, Android gives the default engine
+            textToSpeech = new TextToSpeech(this, this::onTextToSpeechReady, GOOGLE_TEXT_TO_SPEECH);
         }
     }
 
@@ -353,10 +421,12 @@ public class QuestionActivity extends AppCompatActivity {
     private void onTextToSpeechReady(int status)
     {
         if (status != TextToSpeech.SUCCESS || !speaksHungarian()) {
-            if (!triedGoogleTextToSpeech && hasTextToSpeechEngine(GOOGLE_TEXT_TO_SPEECH)) {
-                triedGoogleTextToSpeech = true;
+            // the Google engine was tried first: the default engine of the phone may still have a Hungarian voice
+            if (!triedDefaultEngine && hasTextToSpeechEngine(GOOGLE_TEXT_TO_SPEECH)
+                    && !GOOGLE_TEXT_TO_SPEECH.equals(textToSpeech.getDefaultEngine())) {
+                triedDefaultEngine = true;
                 textToSpeech.shutdown();
-                textToSpeech = new TextToSpeech(this, this::onTextToSpeechReady, GOOGLE_TEXT_TO_SPEECH);
+                textToSpeech = new TextToSpeech(this, this::onTextToSpeechReady);
             } else {
                 Toast.makeText(this, "A telefonon nincs magyar felolvasó hang, " + (gameState.isPlayersAsk() ? "a kérdező" : "a játékmester") + " olvasson fel.", Toast.LENGTH_LONG).show();
                 askerChecks = false;
@@ -427,6 +497,8 @@ public class QuestionActivity extends AppCompatActivity {
             return;
         }
         readingId = "question-" + currentQuestionId + "-" + SystemClock.elapsedRealtime();
+        // the reading of the last correct answer is cut off by the new question
+        answerReadingId = null;
         showRepeatButton(true);
         int queueMode = TextToSpeech.QUEUE_FLUSH;
         if (announce && !announcement.isEmpty()) {
@@ -434,7 +506,7 @@ public class QuestionActivity extends AppCompatActivity {
             textToSpeech.playSilentUtterance(300, TextToSpeech.QUEUE_ADD, "pause-" + readingId);
             queueMode = TextToSpeech.QUEUE_ADD;
         }
-        if (textToSpeech.speak(Question.getText(), queueMode, null, readingId) == TextToSpeech.ERROR) {
+        if (textToSpeech.speak(SpeechText.of(Question.getText().toString()), queueMode, null, readingId) == TextToSpeech.ERROR) {
             readingId = null;
             showAnswer();
             startTimer();
@@ -447,13 +519,21 @@ public class QuestionActivity extends AppCompatActivity {
     {
         if (canReadAloud && currentAsker != null && !currentAsker[0].equals(announcedAsker) && readingId == null && !timerStarted) {
             announcedAsker = currentAsker[0];
-            textToSpeech.speak(currentAsker[0] + " ellenőriz, nála legyen a telefon.", TextToSpeech.QUEUE_FLUSH, null, "asker-" + SystemClock.elapsedRealtime());
+            // after the correct answer of the last question, if it is still being read
+            textToSpeech.speak(currentAsker[0] + " ellenőriz, nála legyen a telefon.", TextToSpeech.QUEUE_ADD, null, "asker-" + SystemClock.elapsedRealtime());
         }
     }
 
     // the timer starts right after the question was read, unless it was interrupted by Kihagyás / Visszavonás
     private void readingFinished(String utteranceId)
     {
+        if (utteranceId.equals(answerReadingId)) {
+            answerReadingId = null;
+            if (gameOver) {
+                showResults();
+            }
+            return;
+        }
         if (!utteranceId.equals(readingId)) {
             return;
         }
@@ -728,16 +808,23 @@ public class QuestionActivity extends AppCompatActivity {
             if (database.isTieBreak()) {
                 int points = database.saveFlashTieBreakAnswer(playerId, currentQuestionId, flashAskerId);
                 if (playerId > 0) {
-                    Toast.makeText(this, "🏅 " + name + " előrébb végzett: +" + points + " pont", Toast.LENGTH_SHORT).show();
+                    showFeedback("🏅 " + name + "\n+" + points, true);
+                } else {
+                    showFeedback("✘ Senki", false);
+                    readCorrectAnswer();
                 }
                 nextFlash();
                 return;
             }
             int points = database.saveFlashAnswer(playerId, currentQuestionId, flashAskerId, gameState.isStreakBonus());
+            if (playerId > 0) {
+                showFeedback("⚡ " + name + "\n+" + points, true);
+            } else {
+                showFeedback("✘ Senki", false);
+                readCorrectAnswer();
+            }
             if (points > 1) {
                 Toast.makeText(this, "🔥 " + name + ": " + Database.STREAK_LENGTH + " egymás után! +1 bónuszpont", Toast.LENGTH_LONG).show();
-            } else if (playerId > 0) {
-                Toast.makeText(this, "⚡ +1 pont: " + name, Toast.LENGTH_SHORT).show();
             }
             nextFlash();
         });
@@ -770,9 +857,67 @@ public class QuestionActivity extends AppCompatActivity {
     {
         database.saveGameResult(flashOnly);
         gameState.setInProgress(false);
+        gameOver = true;
+        // nothing can be pressed while the last Siker / Késő is shown, and the correct answer is read
+        AnswerButtons.setVisibility(View.GONE);
+        ButtonStartStop.setVisibility(View.GONE);
+        ButtonRepeat.setVisibility(View.GONE);
+        // after the reading, or in case it never ends
+        handler.postDelayed(showResults, answerReadingId != null ? 8000 : RESULTS_DELAY_MS);
+    }
+
+    // later in onStart, if the app is not on the screen now
+    private void showResults()
+    {
+        handler.removeCallbacks(showResults);
+        if (!started || isFinishing()) {
+            return;
+        }
         Intent intent = new Intent(QuestionActivity.this, ResultActivity.class);
         startActivity(intent);
         finish();
+    }
+
+    // Siker: a high "ding-ding" and a green "✔ +1", Késő: a low "wah-wah" and a red "✘ Késő",
+    // the sound only if the signal sound is on
+    private void showFeedback(String text, boolean success)
+    {
+        if (gameState.isBeeping() && soundPool != null) {
+            soundPool.play(success ? successSound : lateSound, 1f, 1f, 1, 0, 1f);
+        }
+        GradientDrawable background = new GradientDrawable();
+        background.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+        background.setColor(ContextCompat.getColor(this, success ? R.color.success : R.color.danger));
+        Feedback.setBackground(background);
+        Feedback.setText(text);
+        Feedback.animate().cancel();
+        Feedback.setVisibility(View.VISIBLE);
+        Feedback.setAlpha(0f);
+        Feedback.setScaleX(0.5f);
+        Feedback.setScaleY(0.5f);
+        Feedback.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(new OvershootInterpolator())
+                .withEndAction(() -> Feedback.animate().alpha(0f).setStartDelay(500).setDuration(250)
+                        .withEndAction(() -> Feedback.setVisibility(View.GONE)).start())
+                .start();
+    }
+
+    // only when the phone reads the questions: after the sound of Késő, e.g. "A helyes válasz: Budapest"
+    private void readCorrectAnswer()
+    {
+        if (!canReadAloud || currentAnswerText.isEmpty()) {
+            return;
+        }
+        answerReadingId = "answer-" + currentQuestionId + "-" + SystemClock.elapsedRealtime();
+        textToSpeech.playSilentUtterance(500, TextToSpeech.QUEUE_FLUSH, "pause-" + answerReadingId);
+        textToSpeech.speak("A helyes válasz: " + SpeechText.of(currentAnswerText), TextToSpeech.QUEUE_ADD, null, answerReadingId);
+    }
+
+    private void stopReadingAnswer()
+    {
+        if (answerReadingId != null) {
+            answerReadingId = null;
+            textToSpeech.stop();
+        }
     }
 
     private boolean showQuestion(int questionId)
@@ -852,8 +997,8 @@ public class QuestionActivity extends AppCompatActivity {
     private final Runnable timeUp = () -> {
         TimerText.setTextColor(ContextCompat.getColor(QuestionActivity.this, R.color.danger));
         // beep and/or vibrate once, so the game master can watch the player
-        if (gameState.isBeeping() && toneGenerator != null) {
-            toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP, 400);
+        if (gameState.isBeeping() && soundPool != null) {
+            soundPool.play(timeUpSound, 1f, 1f, 1, 0, 1f);
         }
         if (gameState.isVibrating()) {
             vibrate();

@@ -38,6 +38,11 @@ public class RoundActivity extends AppCompatActivity {
     private Button ButtonAnswerOne;
     private Button ButtonAnswerAnybody;
     private TextView AnswerHint;
+    // the settings that are rarely changed are folded, with a line about how they are set
+    private TextView AdvancedToggle;
+    private TextView AdvancedSummary;
+    private View AdvancedSettings;
+    private boolean advancedOpen;
     // hidden when anybody can answer: only for the questions of one player
     private View[] TurnSettings;
     private Database database;
@@ -113,6 +118,7 @@ public class RoundActivity extends AppCompatActivity {
             final int count = i;
             PassButtons[i].setOnClickListener(view -> setPasses(count));
         }
+        AdvancedToggle.setOnClickListener(view -> setAdvancedOpen(!advancedOpen));
         ButtonNextRound.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -121,16 +127,14 @@ public class RoundActivity extends AppCompatActivity {
                     Toast.makeText(RoundActivity.this, "Egymást kérdezni legalább két játékossal vagy csapattal lehet!", Toast.LENGTH_LONG).show();
                     return;
                 }
-                database.resetScores(flashOnly ? 0 : passes);
                 gameState.setFlashOnly(flashOnly);
-                gameState.start(byPoints ? otherGoalNumber : getRoundNumber(), phoneReads);
                 gameState.setGoal(byPoints, byPoints ? getRoundNumber() : otherGoalNumber);
                 gameState.setPasses(passes);
                 gameState.setSignals(beep, vibrate);
                 gameState.setStreakBonus(streakBonus);
                 gameState.setPlayersAsk(playersAsk);
-                Intent intentStart = new Intent(RoundActivity.this, QuestionActivity.class);
-                startActivity(intentStart);
+                gameState.start(byPoints ? otherGoalNumber : getRoundNumber(), phoneReads);
+                startGame(RoundActivity.this, database, gameState);
                 finish();
             }
         });
@@ -144,6 +148,20 @@ public class RoundActivity extends AppCompatActivity {
     private static final String STATE_OTHER_GOAL_NUMBER = "otherGoalNumber";
     private static final String STATE_PASSES = "passes";
     private static final String STATE_FLASH_ONLY = "flashOnly";
+    private static final String STATE_ADVANCED_OPEN = "advancedOpen";
+
+    // a new game with the players of the database and the settings of the game state,
+    // from here or from the Gyors játék of the main menu
+    static void startGame(android.content.Context context, Database database, GameState gameState) {
+        database.resetScores(gameState.isFlashOnly() ? 0 : gameState.getPasses());
+        gameState.start(gameState.getRounds(), gameState.isPhoneReading());
+        context.startActivity(new Intent(context, QuestionActivity.class));
+    }
+
+    // asking each other needs at least two players or teams: alone you would see the answer
+    static boolean canStart(Database database, GameState gameState) {
+        return !gameState.isPlayersAsk() || database.countPlayers() >= 2;
+    }
 
     // the choices are only saved for the game when it starts, until then they are kept here
     // when the screen is made again (e.g. the phone was turned). The number field keeps its own text.
@@ -159,6 +177,7 @@ public class RoundActivity extends AppCompatActivity {
         outState.putInt(STATE_OTHER_GOAL_NUMBER, otherGoalNumber);
         outState.putInt(STATE_PASSES, passes);
         outState.putBoolean(STATE_FLASH_ONLY, flashOnly);
+        outState.putBoolean(STATE_ADVANCED_OPEN, advancedOpen);
     }
 
     private void init(Bundle savedInstanceState) {
@@ -184,6 +203,9 @@ public class RoundActivity extends AppCompatActivity {
         ButtonAnswerOne = findViewById(R.id.ButtonAnswerOne);
         ButtonAnswerAnybody = findViewById(R.id.ButtonAnswerAnybody);
         AnswerHint = findViewById(R.id.AnswerHint);
+        AdvancedToggle = findViewById(R.id.AdvancedToggle);
+        AdvancedSummary = findViewById(R.id.AdvancedSummary);
+        AdvancedSettings = findViewById(R.id.AdvancedSettings);
         // the streak bonus is also for the „Bárki válaszolhat” games
         TurnSettings = new View[]{findViewById(R.id.PassTitle), findViewById(R.id.PassRow), findViewById(R.id.PassHint)};
         database = new Database(this);
@@ -215,6 +237,29 @@ public class RoundActivity extends AppCompatActivity {
             setByPoints(byPoints);
             setFlashOnly(savedInstanceState.getBoolean(STATE_FLASH_ONLY));
         }
+        setAdvancedOpen(savedInstanceState != null && savedInstanceState.getBoolean(STATE_ADVANCED_OPEN));
+    }
+
+    private void setAdvancedOpen(boolean open) {
+        advancedOpen = open;
+        AdvancedSettings.setVisibility(open ? View.VISIBLE : View.GONE);
+        AdvancedToggle.setText(open ? "További beállítások ▴" : "További beállítások ▾");
+        showAdvancedSummary();
+    }
+
+    // e.g. "Játékmester kérdez · a telefon olvas fel · hang · 1 passz", while the settings are folded
+    private void showAdvancedSummary() {
+        if (AdvancedSummary == null) {
+            return;
+        }
+        String signal = beep && vibrate ? "hang és rezgés" : beep ? "hang" : vibrate ? "rezgés" : "nincs jelzés";
+        String summary = (playersAsk ? "Egymást kérdezik" : "Játékmester kérdez")
+                + " · " + (phoneReads ? "a telefon olvas fel" : "a kérdező olvas fel")
+                + " · " + signal
+                + (streakBonus ? " · sorozat-bónusz" : "")
+                + (!flashOnly && passes > 0 ? " · " + passes + " passz" : "");
+        AdvancedSummary.setText(summary);
+        AdvancedSummary.setVisibility(advancedOpen ? View.GONE : View.VISIBLE);
     }
 
     // without a game master the phone goes to the first asker before the game starts
@@ -255,6 +300,7 @@ public class RoundActivity extends AppCompatActivity {
         for (int i = 0; i < PassButtons.length; i++) {
             showSelected(PassButtons[i], i == passes);
         }
+        showAdvancedSummary();
     }
 
     // e.g. "Mindenki 3 kérdést kap, összesen 9." In a team game every member answers in a round.
@@ -278,6 +324,7 @@ public class RoundActivity extends AppCompatActivity {
         this.phoneReads = phoneReads;
         showSelected(ButtonReaderPhone, phoneReads);
         showSelected(ButtonReaderMaster, !phoneReads);
+        showAdvancedSummary();
     }
 
     // without a game master the player before the one on turn asks, and the phone goes round
@@ -288,6 +335,7 @@ public class RoundActivity extends AppCompatActivity {
         showSelected(ButtonAskerMaster, !playersAsk);
         showFirstPlayer();
         showAskerHint();
+        showAdvancedSummary();
     }
 
     @SuppressLint("SetTextI18n")
@@ -316,6 +364,7 @@ public class RoundActivity extends AppCompatActivity {
         showFirstPlayer();
         showAskerHint();
         showRoundTotal();
+        showAdvancedSummary();
     }
 
     private void setSignals(boolean beep, boolean vibrate) {
@@ -323,11 +372,13 @@ public class RoundActivity extends AppCompatActivity {
         this.vibrate = vibrate;
         showSelected(ButtonSignalBeep, beep);
         showSelected(ButtonSignalVibrate, vibrate);
+        showAdvancedSummary();
     }
 
     private void setStreakBonus(boolean streakBonus) {
         this.streakBonus = streakBonus;
         showSelected(ButtonStreakBonus, streakBonus);
+        showAdvancedSummary();
     }
 
     private void showSelected(Button button, boolean selected) {

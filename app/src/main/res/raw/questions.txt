@@ -177,7 +177,7 @@
 2,7	Melyik a Naprendszer legforróbb bolygója?	Vénusz
 1,2,7	Hány bolygó van a Naprendszerben?	8
 2,7	Melyik gázból van a legtöbb a levegőben?	Nitrogén
-2,7	Melyik gázt lélegezzük ki?	Szén-dioxid
+2,7	Melyik gázt veszik fel a növények a levegőből a fotoszintézishez?	Szén-dioxidot
 2,7	Melyik vércsoport az általános vérdonor?	0 Rh negatív
 2,7	Melyik vitamin termelődik a bőrben napfény hatására?	D-vitamin
 2,7	Melyik szervben termelődik az inzulin?	Hasnyálmirigy
@@ -357,7 +357,7 @@
 1	Hány ujj van egy lábon?	5
 1	Mit nyomunk a fogkefére fogmosáskor?	Fogkrém
 1	Milyen színű az éretlen banán?	Zöld
-1	Melyik jármű megy síneken?	Vonat
+1	Melyik jármű megy síneken, és mozdony húzza?	Vonat
 1	Melyik évszak jön a nyár után?	Ősz
 1	Mi a tűzoltók telefonszáma Magyarországon?	105
 1	Mi a rendőrség telefonszáma Magyarországon?	107
@@ -563,7 +563,7 @@
 3	Kik voltak Zebedeus fiai?	Jakab és János
 3	Melyik apostol kételkedett Jézus feltámadásában?	Tamás
 3	Ki került Júdás helyére az apostolok közé?	Mátyás
-3	Melyik tavon járt Jézus a víz felszínén?	Galileai-tengeren
+3	Hol járt Jézus a víz felszínén?	A Galileai-tengeren
 3	Melyik példázatban segít egy idegen a kirabolt emberen?	Az irgalmas samaritánus
 3	Melyik példázatban tér haza a fiú, aki elherdálta az örökségét?	A tékozló fiú
 3	Hány szűz várta a vőlegényt Jézus példázatában?	10
@@ -573,7 +573,7 @@
 3	Milyen állaton vonult be Jézus Jeruzsálembe?	Szamárcsikón
 3	Melyik kertben imádkozott Jézus az elfogása előtt?	Getsemáné
 3	Kinek a fülét vágta le Péter?	Malkusét
-3	Melyik főpap előtt hallgatták ki Jézust a Szanhedrin előtt?	Kajafás
+3	Ki volt a főpap, amikor Jézust kihallgatták a Szanhedrin előtt?	Kajafás
 3	Kit engedett szabadon Pilátus Jézus helyett?	Barabást
 3	Kit kényszerítettek, hogy vigye Jézus kínoszlopát?	Cirénei Simont
 3	Hány nappal a feltámadása után ment fel Jézus a mennybe?	40
@@ -742,7 +742,7 @@
 2,4	Melyik téli sportágban repülnek a versenyzők egy sáncról?	Síugrás
 2,4	Melyik téli sportágban csúsznak hason, fejjel előre egy szánkón?	Szkeleton
 2,4	Hány ember ül egy kettes bobban?	2
-2,4	Melyik sportágban hívják pole position-nek a rajtsor első helyét?	Autóversenyzés
+2,4	Mit jelent a Forma–1-ben a pole position?	A rajtsor első helyét
 2,4	Milyen színű öv jelzi a mesterfokozatot a cselgáncsban és a karatéban?	Fekete
 2,4	Hány menetből áll legfeljebb egy profi világbajnoki ökölvívó-mérkőzés?	12
 2,4	Hány perces egy menet a profi ökölvívásban?	3
@@ -975,7 +975,7 @@
 2,6	Melyik győzelemre emlékeztet a déli harangszó?	A nándorfehérvári diadalra
 2,6	Melyik évben választották királlyá Hunyadi Mátyást?	1458
 2,6	Hogy hívták Mátyás király zsoldos hadseregét?	Fekete sereg
-2,6	Ki volt Mátyás király második felesége?	Beatrix
+2,6	Melyik nápolyi királylányt vette feleségül Mátyás király?	Beatrixot
 2,6	Hogy hívják Mátyás király híres könyvtárának köteteit?	Corvinák
 2,6	Melyik csatában halt meg II. Lajos király?	A mohácsi csatában
 2,6	Melyik évben foglalták el a törökök Budát?	1541
@@ -1002,7 +1002,7 @@
 2,6	Melyik évben temették újra Nagy Imrét?	1989
 2,6	Ki volt a rendszerváltás utáni első szabadon választott miniszterelnök?	Antall József
 2,6	Melyik évben tartották a rendszerváltó első szabad választásokat?	1990
-2,6	Ki volt a rendszerváltás utáni első köztársasági elnök?	Göncz Árpád
+2,6	Melyik író lett 1990-ben Magyarország köztársasági elnöke?	Göncz Árpád
 2,6	Melyik évben hagyták el a szovjet csapatok Magyarországot?	1991
 2,6	Melyik évben csatlakozott Magyarország a schengeni övezethez?	2007
 2,6	Melyik évben kezdődött a francia forradalom?	1789
@@ -1333,7 +1333,7 @@
 1	Melyik fehér bundájú medve él az Északi-sarkon?	Jegesmedve
 1	Melyik bozontos farkú állat gyűjt mogyorót télire?	Mókus
 1	Melyik bogár világít éjjel?	Szentjánosbogár
-1	Melyik erdei állatnak van agancsa?	Szarvas
+1	Melyik állatnak van a legnagyobb agancsa a magyar erdőkben?	Szarvas
 1	Melyik erdei állat túrja a földet agyarával?	Vaddisznó
 1	Madár vagy emlős a denevér?	Emlős
 1	Melyik a legkisebb madár?	Kolibri
@@ -1408,7 +1408,7 @@
 1	Melyik zöldségtől könnyezünk, amikor felvágjuk?	Hagyma
 1	Melyik piros gyümölcs külsején vannak apró magok?	Eper
 1	Melyik zöld héjú, nagy gyümölcs belseje piros?	Görögdinnye
-1	Melyik zöldségből készül a ketchup?	Paradicsom
+1	Miből készül a ketchup?	Paradicsomból
 1	Miből készül a sajt?	Tejből
 1	Miből készül a papír?	Fából
 1	Miből készül az üveg?	Homokból
@@ -1419,7 +1419,7 @@
 1	Melyik évszakban szüretelik a szőlőt?	Ősz
 1	Hányadik bolygó a Föld a Naptól?	3
 1	Melyik szárnyas jármű repül az égen?	Repülőgép
-1	Melyik jármű úszik a vízen?	Hajó
+1	Mivel utaznak a tengerészek?	Hajóval
 1	Melyik járműnek forog a légcsavarja a tetején?	Helikopter
 1	Ki hozza a leveleket?	Postás
 1	Ki oltja el a tüzet?	Tűzoltó
@@ -1472,7 +1472,7 @@
 1	Hogy hívják Donald kacsa gazdag nagybátyját?	Dagobert bácsi
 1	Melyik folyó folyik át Budapesten?	Duna
 1	Melyik országban élnek vadon kenguruk?	Ausztrália
-1	Melyik földrészen élnek vadon oroszlánok?	Afrika
+1	Melyik földrészen élnek vadon zsiráfok?	Afrika
 1	Milyen ízű a tengervíz?	Sós
 1	Hogy hívják a forró, homokos, száraz vidéket?	Sivatag
 1	Melyik budapesti hidat őrzik kőoroszlánok?	Lánchíd
@@ -1550,7 +1550,7 @@
 1	Hol vásárolunk gyógyszert?	Gyógyszertárban
 1	Hol nézhetünk meg sok vadállatot a városban?	Állatkertben
 1	Hol kölcsönözhetünk könyveket?	Könyvtárban
-1	Hol vesszük a kenyeret?	Pékségben
+1	Hol sütik a kenyeret?	Pékségben
 1	Hol szállnak fel az utasok a repülőre?	Repülőtéren
 1	Hol várják az utasok a vonatot?	Vasútállomáson
 1	Ki vigyáz a nyájra?	Pásztor
@@ -1827,7 +1827,7 @@
 3	Melyik filiszteus városból származott Góliát?	Gátból
 3	Hány éves volt Ádám, amikor meghalt?	930
 3	Hány fia volt Izsáknak?	2
-3	Hány testvére volt Józsefnek?	11
+3	Hány fivére volt Józsefnek?	11
 3	Hány könyök hosszú volt Noé bárkája?	300
 3	Hány törzs telepedett le a Jordántól keletre?	Két és fél
 3	Hány évig élt Jákob Lábánnál?	20
@@ -1921,7 +1921,7 @@
 2,4	Melyik ország nyerte a 2006-os labdarúgó-világbajnokságot?	Olaszország
 2,4	Melyik ország rendezte a 2014-es labdarúgó-világbajnokságot?	Brazília
 2,4	Melyik ország rendezte a 2018-as labdarúgó-világbajnokságot?	Oroszország
-2,4	Hány csapat vesz részt a 2026-os labdarúgó-világbajnokságon?	48
+2,4	Hány csapat vett részt a 2026-os labdarúgó-világbajnokságon?	48
 2,4	Mi a neve a fociban annak a szabálytalanságnak, amikor a támadó az utolsó előtti védő mögött áll a passzkor?	Les
 2,4	Mi a rövidítése a videóbírói rendszernek a fociban?	VAR
 2,4	Mit mondanak a teniszben a 40:40-es állásra?	Egyenlő
@@ -2043,7 +2043,7 @@
 2,5	Melyik Bodrog-parti városban áll a Rákóczi-vár?	Sárospatak
 2,5	Melyik balatoni városban van a Festetics-kastély?	Keszthely
 2,5	Hány méter magas a Kékes?	1014
-2,5	Melyik országgal a leghosszabb Magyarország határa?	Románia
+2,5	Melyik országgal a leghosszabb Magyarország határa?	Szlovákia
 2,5	Melyik a Duna leghosszabb mellékfolyója?	Tisza
 2,5	Melyik a legnagyobb budapesti gyógyfürdő a Városligetben?	Széchenyi fürdő
 2,5	Melyik országban vannak a Plitvicei-tavak?	Horvátország
@@ -2060,13 +2060,13 @@
 2,5	Melyik két ország határán van a Mount Everest?	Nepál és Kína
 2,5	Melyik a legnagyobb területű skandináv ország?	Svédország
 2,5	Melyik tenger választja el Európát Afrikától?	Földközi-tenger
-2,5	Melyik a legkisebb óceán?	Északi-Jeges-tenger
+2,5	Melyik óceánban fekszik Hawaii?	Csendes-óceán
 2,5	Melyik csatorna választja el Angliát Franciaországtól?	La Manche
 2,5	Melyik szoros választja el Ázsiát Észak-Amerikától?	Bering-szoros
 2,5	Melyik szoros szeli ketté Isztambult?	Boszporusz
 2,5	Melyik Afrika legnagyobb tava?	Viktória-tó
-2,5	Melyik a világ legnagyobb tava?	Kaszpi-tenger
-2,5	Melyik tó olyan sós, hogy könnyedén fennmaradunk a felszínén?	Holt-tenger
+2,5	Melyik tengerbe ömlik a Volga?	Kaszpi-tengerbe
+2,5	Melyik nagyon sós vízben lehet könnyedén fennmaradni a felszínen, Izrael és Jordánia határán?	Holt-tenger
 2,5	Melyik nagy szigetország a lemúrok hazája?	Madagaszkár
 2,5	Melyik szigetcsoporthoz tartozik Tenerife?	Kanári-szigetek
 2,5	Melyik szigetcsoporton tanulmányozta Darwin az óriásteknősöket és a pintyeket?	Galápagos-szigetek
@@ -2076,7 +2076,7 @@
 2,5	Hány időzóna van Oroszországban?	11
 2,5	Melyik londoni városrészen halad át a kezdő hosszúsági kör?	Greenwich
 2,5	Melyik szélességi kör választja el az északi és a déli félgömböt?	Egyenlítő
-2,5	Melyik a világ legészakibb fővárosa?	Reykjavík
+2,5	Melyik európai szigetország híres a gejzírjeiről és a vulkánjairól?	Izland
 2,5	Melyik a világ legdélibb fővárosa?	Wellington
 2,5	Melyik ország zászlaján van juharlevél?	Kanada
 2,5	Melyik ország zászlaján van cédrusfa?	Libanon
@@ -2090,7 +2090,7 @@
 2,5	Melyik az Európai Unió legnépesebb országa?	Németország
 2,5	Melyik az Európai Unió legnagyobb területű országa?	Franciaország
 2,5	Melyik az Európai Unió legkisebb országa?	Málta
-2,6	Melyik évben koronázták királlyá Szent Istvánt a hagyomány szerint?	1000 (vagy 1001 első napján)
+2,6	Mi volt Szent István neve a keresztsége előtt?	Vajk
 2,6	Melyik városban koronázták a magyar királyokat az Árpád-korban?	Székesfehérvár
 2,6	Melyik pápától kapta Szent István a koronát a hagyomány szerint?	II. Szilveszter
 2,6	Melyik püspök volt Imre herceg nevelője?	Gellért
@@ -2287,5 +2287,5 @@
 2,7	Mennyi 5 faktoriális?	120
 2,7	Melyik római szám jelöli az 1000-et?	M
 2,7	Melyik magyar matematikus írt kb. 1500 cikket, bőrönddel járva a világot?	Erdős Pál
-2,7	Melyik magyar matematikus alkotta meg a nemeuklideszi geometriát?	Bolyai János
+2,7	Melyik magyar matematikus írta az Appendix című művet?	Bolyai János
 2,7	Hogyan írjuk római számmal az 50-et?	L
