@@ -40,7 +40,7 @@ public class PlayersActivity extends AppCompatActivity {
     // a new team starts with this many member rows
     private static final int NEW_TEAM_MEMBERS = 2;
     // the times to answer a player can get
-    private static final int[] ANSWER_MS = {1000, 1500, 2000, 2500, 3000, 4000, 5000};
+    private static final int[] ANSWER_MS = {1000, 1500, 2000, 2500, 3000, 4000, 5000, 7000, 10000};
 
     private EditText[] Players;
     private Spinner[] PlayerLevels;

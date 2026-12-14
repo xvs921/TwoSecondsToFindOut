@@ -45,6 +45,12 @@ public class GameState
                 .apply();
     }
 
+    // a game was started before: the Gyors játék on the main menu starts one with its settings
+    public boolean hasStartedAGame()
+    {
+        return prefs.contains(KEY_ROUNDS);
+    }
+
     public void setInProgress(boolean inProgress)
     {
         prefs.edit().putBoolean(KEY_IN_PROGRESS, inProgress).apply();

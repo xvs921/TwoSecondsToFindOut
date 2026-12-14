@@ -1,5 +1,6 @@
 package com.example.twosecondstofindout;
 
+import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -47,5 +48,24 @@ public class RoundScreenTest {
         assertEquals(true, gameState.isByPoints());
         assertEquals(15, gameState.getTargetPoints());
         assertEquals(true, gameState.isPhoneReading());
+    }
+
+    // the rarely changed settings are folded, a line says how they are set
+    @Test
+    public void theMoreSettingsAreFoldedWithASummary() {
+        ActivityController<RoundActivity> controller = Robolectric.buildActivity(RoundActivity.class).setup();
+        RoundActivity activity = controller.get();
+        assertEquals(View.GONE, activity.findViewById(R.id.AdvancedSettings).getVisibility());
+        TextView summary = activity.findViewById(R.id.AdvancedSummary);
+        assertEquals(View.VISIBLE, summary.getVisibility());
+        activity.findViewById(R.id.ButtonReaderPhone).performClick();
+        assertEquals(true, summary.getText().toString().contains("a telefon olvas fel"));
+
+        activity.findViewById(R.id.AdvancedToggle).performClick();
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.AdvancedSettings).getVisibility());
+        assertEquals(View.GONE, summary.getVisibility());
+        // still open after turning the phone
+        controller.recreate();
+        assertEquals(View.VISIBLE, controller.get().findViewById(R.id.AdvancedSettings).getVisibility());
     }
 }

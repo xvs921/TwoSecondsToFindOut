@@ -2,10 +2,17 @@ package com.example.twosecondstofindout;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
@@ -30,6 +37,7 @@ public class MainActivity extends AppCompatActivity {
 
     private Button ButtonStart;
     private Button ButtonContinue;
+    private Button ButtonQuickStart;
     private Button ButtonStatistics;
     private Button ButtonQuestions;
     private Button ButtonBackup;
@@ -47,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+        ButtonQuickStart.setOnClickListener(view -> quickStart());
         ButtonStatistics.setOnClickListener(view -> startActivity(new Intent(MainActivity.this, StatisticsActivity.class)));
         ButtonQuestions.setOnClickListener(view -> startActivity(new Intent(MainActivity.this, QuestionsActivity.class)));
         ButtonBackup.setOnClickListener(view -> showBackupDialog());
@@ -64,6 +73,7 @@ public class MainActivity extends AppCompatActivity {
     private void init() {
         ButtonStart = findViewById(R.id.ButtonStart);
         ButtonContinue = findViewById(R.id.ButtonContinue);
+        ButtonQuickStart = findViewById(R.id.ButtonQuickStart);
         ButtonStatistics = findViewById(R.id.ButtonStatistics);
         ButtonQuestions = findViewById(R.id.ButtonQuestions);
         ButtonBackup = findViewById(R.id.ButtonBackup);
@@ -72,11 +82,47 @@ public class MainActivity extends AppCompatActivity {
         // a game that was left before the end can be continued
         boolean canContinue = gameState.isInProgress() && database.countPlayers() > 0;
         ButtonContinue.setVisibility(canContinue ? View.VISIBLE : View.GONE);
+        // after the first game: the same players and settings again, without the players and the rounds screens
+        boolean canQuickStart = gameState.hasStartedAGame() && database.countPlayers() > 0;
+        ButtonQuickStart.setVisibility(canQuickStart ? View.VISIBLE : View.GONE);
+        if (canQuickStart) {
+            ButtonQuickStart.setText(quickStartText());
+        }
         if (!gameState.isHelpShown()) {
             showHelp();
         } else if (gameState.isBackupDue(database.selectTotals()[0])) {
             showBackupReminder();
         }
+    }
+
+    // "⚡ Gyors játék" in bold, and under it with smaller grey letters e.g.
+    // "Indítás az előző játékosokkal és beállításokkal: Anna, Béla, Cili · 3 kör"
+    private CharSequence quickStartText() {
+        StringBuilder names = new StringBuilder();
+        for (Database.Player player : database.selectPlayers()) {
+            names.append(names.length() > 0 ? ", " : "").append(player.name);
+        }
+        String goal = gameState.isByPoints() ? gameState.getTargetPoints() + " pontig" : gameState.getRounds() + " kör";
+        String info = "Indítás az előző játékosokkal és beállításokkal:\n" + names + " · " + goal
+                + (gameState.isFlashOnly() ? " · ⚡ Bárki válaszolhat" : "");
+        String title = "⚡ Gyors játék";
+        SpannableStringBuilder text = new SpannableStringBuilder(title).append('\n').append(info);
+        text.setSpan(new StyleSpan(Typeface.BOLD), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int start = title.length() + 1;
+        text.setSpan(new RelativeSizeSpan(0.64f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(this, R.color.textSecondary)), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
+    private void quickStart() {
+        // the settings cannot be used as they are (e.g. asking each other with one player): they are shown
+        if (!RoundActivity.canStart(database, gameState)) {
+            startActivity(new Intent(MainActivity.this, RoundActivity.class));
+            finish();
+            return;
+        }
+        RoundActivity.startGame(this, database, gameState);
+        finish();
     }
 
     private void showHelp() {

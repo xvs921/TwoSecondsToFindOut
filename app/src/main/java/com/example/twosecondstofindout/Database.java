@@ -73,7 +73,7 @@ public class Database extends SQLiteOpenHelper
 
     public Database(Context context)
     {
-        super(context, DATABASE_NAME, null, 15);
+        super(context, DATABASE_NAME, null, 16);
         this.context = context;
     }
 
@@ -254,6 +254,12 @@ public class Database extends SQLiteOpenHelper
         db.execSQL("UPDATE " + TABLE_QUESTIONS + " SET question = ? WHERE question = ?", new Object[]{newText, oldText});
     }
 
+    // a wrong or unclear answer of the file, only if the player has not changed it in the editor
+    private void correctAnswer(SQLiteDatabase db, String question, String oldAnswer, String newAnswer)
+    {
+        db.execSQL("UPDATE " + TABLE_QUESTIONS + " SET answer = ? WHERE question = ? AND answer = ?", new Object[]{newAnswer, question, oldAnswer});
+    }
+
     // a reworded question that has a new answer too
     private void renameQuestion(SQLiteDatabase db, String oldText, String newText, String newAnswer)
     {
@@ -382,6 +388,31 @@ public class Database extends SQLiteOpenHelper
         {
             // the tie-break of the „Bárki válaszolhat” games decides the places one by one
             addTieBreakColumn(db);
+        }
+        if (oldVersion < 16)
+        {
+            // a corrected answer, a reworded question and the ambiguous questions replaced
+            correctAnswer(db, "Melyik országgal a leghosszabb Magyarország határa?", "Románia", "Szlovákia");
+            renameQuestion(db, "Melyik a legkisebb óceán?", "Melyik óceánban fekszik Hawaii?", "Csendes-óceán");
+            renameQuestion(db, "Melyik a világ legészakibb fővárosa?", "Melyik európai szigetország híres a gejzírjeiről és a vulkánjairól?", "Izland");
+            renameQuestion(db, "Melyik tavon járt Jézus a víz felszínén?", "Hol járt Jézus a víz felszínén?", "A Galileai-tengeren");
+            renameQuestion(db, "Ki volt Mátyás király második felesége?", "Melyik nápolyi királylányt vette feleségül Mátyás király?", "Beatrixot");
+            renameQuestion(db, "Melyik zöldségből készül a ketchup?", "Miből készül a ketchup?", "Paradicsomból");
+            renameQuestion(db, "Melyik a világ legnagyobb tava?", "Melyik tengerbe ömlik a Volga?", "Kaszpi-tengerbe");
+            renameQuestion(db, "Melyik tó olyan sós, hogy könnyedén fennmaradunk a felszínén?", "Melyik nagyon sós vízben lehet könnyedén fennmaradni a felszínen, Izrael és Jordánia határán?", "Holt-tenger");
+            renameQuestion(db, "Melyik évben koronázták királlyá Szent Istvánt a hagyomány szerint?", "Mi volt Szent István neve a keresztsége előtt?", "Vajk");
+            renameQuestion(db, "Melyik magyar matematikus alkotta meg a nemeuklideszi geometriát?", "Melyik magyar matematikus írta az Appendix című művet?", "Bolyai János");
+            renameQuestion(db, "Melyik gázt lélegezzük ki?", "Melyik gázt veszik fel a növények a levegőből a fotoszintézishez?", "Szén-dioxidot");
+            renameQuestion(db, "Melyik jármű megy síneken?", "Melyik jármű megy síneken, és mozdony húzza?", "Vonat");
+            renameQuestion(db, "Melyik főpap előtt hallgatták ki Jézust a Szanhedrin előtt?", "Ki volt a főpap, amikor Jézust kihallgatták a Szanhedrin előtt?", "Kajafás");
+            renameQuestion(db, "Melyik sportágban hívják pole position-nek a rajtsor első helyét?", "Mit jelent a Forma–1-ben a pole position?", "A rajtsor első helyét");
+            renameQuestion(db, "Ki volt a rendszerváltás utáni első köztársasági elnök?", "Melyik író lett 1990-ben Magyarország köztársasági elnöke?", "Göncz Árpád");
+            renameQuestion(db, "Melyik erdei állatnak van agancsa?", "Melyik állatnak van a legnagyobb agancsa a magyar erdőkben?", "Szarvas");
+            renameQuestion(db, "Melyik jármű úszik a vízen?", "Mivel utaznak a tengerészek?", "Hajóval");
+            renameQuestion(db, "Melyik földrészen élnek vadon oroszlánok?", "Melyik földrészen élnek vadon zsiráfok?", "Afrika");
+            renameQuestion(db, "Hol vesszük a kenyeret?", "Hol sütik a kenyeret?", "Pékségben");
+            renameQuestion(db, "Hány testvére volt Józsefnek?", "Hány fivére volt Józsefnek?", "11");
+            renameQuestion(db, "Hány csapat vesz részt a 2026-os labdarúgó-világbajnokságon?", "Hány csapat vett részt a 2026-os labdarúgó-világbajnokságon?");
         }
     }
 
